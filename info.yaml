@@ -9,11 +9,11 @@ project:
   tiles:        "2x2"
   top_module:   "tt_um_raycast"
   source_files:
-    - "tt_um_raycast.sv"
-    - "top_bare.sv"
+    - "tt_um_abhi_raycast.sv"
+    - "top_bare_q610.sv"
     - "vga.sv"
-    - "wall_tracer.sv"
-    - "recip.sv"
+    - "wall_tracer_q610.sv"
+    - "recip_q610.sv"
     - "map.sv"
     - "row_renderer.sv"
 

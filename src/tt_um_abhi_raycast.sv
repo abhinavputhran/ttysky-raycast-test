@@ -18,7 +18,7 @@
 //   uio[2] = spi_mosi  (data in, MSB first)
 //   uio[7:3] = unused
 
-module tt_um_abhi_raycast (
+module tt_um_raycast (
   input  wire [7:0] ui_in,
   output wire [7:0] uo_out,
   input  wire [7:0] uio_in,

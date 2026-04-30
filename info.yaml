@@ -10,12 +10,13 @@ project:
   top_module:   "tt_um_raycast"
   source_files:
     - "tt_um_abhi_raycast.sv"
-    - "top_bare_q610.sv"
+    - "top_bare.sv"
     - "vga.sv"
     - "wall_tracer_q610.sv"
     - "recip_q610.sv"
     - "map.sv"
     - "row_renderer.sv"
+    - "ray_pov.sv"
 
 # The pinout of your project. Leave unused pins blank. DO NOT delete or add any pins.
 pinout:

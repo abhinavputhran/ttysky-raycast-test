@@ -19,7 +19,8 @@ module pov_ctrl (
   input  logic btn_demo,
   output logic signed [15:0] pos_x, pos_y,
   output logic signed [15:0] dir_x,  dir_y,
-  output logic signed [15:0] plane_x, plane_y
+  output logic signed [15:0] plane_x, plane_y,
+  output logic [5:0]         angle_idx  // current direction index for debug
 );
 
   localparam [5:0]  INIT_IDX = 6'd32;
@@ -99,7 +100,7 @@ module pov_ctrl (
     lut_dx[63] = 16'sd1019; lut_dy[63] = -16'sd100; lut_vx[63] = 16'sd66; lut_vy[63] = 16'sd673;
   end
 
-  logic [5:0]  angle_idx;
+  // angle_idx is now an output port
   logic        vsync_prev;
   wire         vsync_rise = vsync && !vsync_prev;
 
@@ -110,8 +111,8 @@ module pov_ctrl (
   // 77 = 64+8+4+1 = (x<<<6)+(x<<<3)+(x<<<2)+x
   wire signed [25:0] dx26 = {{10{cur_dx[15]}}, cur_dx};
   wire signed [25:0] dy26 = {{10{cur_dy[15]}}, cur_dy};
-  wire signed [15:0] move_dx = 16'(signed'((dx26<<<6) >>> 10));
-  wire signed [15:0] move_dy = 16'(signed'((dy26<<<6) >>> 10));
+  wire signed [15:0] move_dx = 16'(signed'(((dx26<<<6)+(dx26<<<3)+(dx26<<<2)+dx26) >>> 10));
+  wire signed [15:0] move_dy = 16'(signed'(((dy26<<<6)+(dy26<<<3)+(dy26<<<2)+dy26) >>> 10));
 
   always_ff @(posedge clk) begin
     if (reset) begin

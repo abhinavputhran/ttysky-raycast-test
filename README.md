@@ -1,42 +1,62 @@
 ![](../../workflows/gds/badge.svg) ![](../../workflows/docs/badge.svg) ![](../../workflows/test/badge.svg) ![](../../workflows/fpga/badge.svg)
 
-# Tiny Tapeout Verilog Project Template
+# raycaster 
 
-- [Read the documentation for project](docs/info.md)
+A Wolfenstein-style raycasting maze rendering in 640x480 VGA at 25MHz.
 
-## What is Tiny Tapeout?
+**Author:** Abhinav Puthran
 
-Tiny Tapeout is an educational project that aims to make it easier and cheaper than ever to get your digital and analog designs manufactured on a real chip.
+## What it does
 
-To learn more and get started, visit https://tinytapeout.com.
+Renders a first-person 3D view of a hardcoded 32x32 maze using the DDA raycasting algorithm. Outputs a 640x480 VGA signal at 25MHz. The player can move and turn in real time using button inputs. Wall color can be switched between blue, red, green, and an XOR pattern.
 
-## Set up your Verilog project
+## Simulation (Verilator + SDL2)
 
-1. Add your Verilog files to the `src` folder.
-2. Edit the [info.yaml](info.yaml) and update information about your project, paying special attention to the `source_files` and `top_module` properties. If you are upgrading an existing Tiny Tapeout project, check out our [online info.yaml migration tool](https://tinytapeout.github.io/tt-yaml-upgrade-tool/).
-3. Edit [docs/info.md](docs/info.md) and add a description of your project.
-4. Adapt the testbench to your design. See [test/README.md](test/README.md) for more information.
+![Simulation](sim.png)
 
-The GitHub action will automatically build the ASIC files using [LibreLane](https://www.zerotoasiccourse.com/terminology/librelane/).
+## Running on FPGA (ULX3S)
 
-## Enable GitHub actions to build the results page
+![FPGA](fpga.PNG)
 
-- [Enabling GitHub Pages](https://tinytapeout.com/faq/#my-github-action-is-failing-on-the-pages-part)
+## Pinout
 
-## Resources
+### Inputs (`ui_in`)
 
-- [FAQ](https://tinytapeout.com/faq/)
-- [Digital design lessons](https://tinytapeout.com/digital_design/)
-- [Learn how semiconductors work](https://tinytapeout.com/siliwiz/)
-- [Join the community](https://tinytapeout.com/discord)
-- [Build your design locally](https://www.tinytapeout.com/guides/local-hardening/)
+| Bit | Function |
+|-----|----------|
+| 0 | Move forward |
+| 1 | Move backward |
+| 2 | Turn left |
+| 3 | Turn right |
+| 4 | Demo mode |
+| 6:5 | Wall color (00=blue, 01=red, 10=green, 11=XOR) |
+| 7 | Unused |
 
-## What next?
+### Outputs (`uo_out`)
 
-- [Submit your design to the next shuttle](https://app.tinytapeout.com/).
-- Edit [this README](README.md) and explain your design, how it works, and how to test it.
-- Share your project on your social network of choice:
-  - LinkedIn [#tinytapeout](https://www.linkedin.com/search/results/content/?keywords=%23tinytapeout) [@TinyTapeout](https://www.linkedin.com/company/100708654/)
-  - Mastodon [#tinytapeout](https://chaos.social/tags/tinytapeout) [@matthewvenn](https://chaos.social/@matthewvenn)
-  - X (formerly Twitter) [#tinytapeout](https://twitter.com/hashtag/tinytapeout) [@tinytapeout](https://twitter.com/tinytapeout)
-  - Bluesky [@tinytapeout.com](https://bsky.app/profile/tinytapeout.com)
+| Bit | Function |
+|-----|----------|
+| 0 | hsync (active low) |
+| 1 | vsync (active low) |
+| 2 | red[0] |
+| 3 | red[1] |
+| 4 | green[0] |
+| 5 | green[1] |
+| 6 | blue[0] |
+| 7 | blue[1] |
+
+### Bidirectional (`uio`, all outputs)
+
+| Bit | Function |
+|-----|----------|
+| 5:0 | angle_idx (current facing direction, 0-63) |
+| 6 | dbg_pos_x |
+| 7 | dbg_pos_y |
+
+## External hardware
+
+A VGA PMOD connected to `uo_out`. Any VGA monitor that accepts 640x480 at 60Hz.
+
+## Contact 
+[aputhran@andrew.cmu.edu](mailto:aputhran@andrew.cmu.edu)
+

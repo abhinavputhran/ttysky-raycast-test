@@ -13,7 +13,7 @@ project:
     - "top_bare.sv"
     - "vga.sv"
     - "wall_tracer.sv"
-    - "recip_q610.sv"
+    - "recip.sv"
     - "map.sv"
     - "row_renderer.sv"
     - "pov_ctrl.sv"

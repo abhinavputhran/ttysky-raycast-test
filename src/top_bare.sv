@@ -4,14 +4,12 @@ module top_bare (
   input  logic clk,
   input  logic reset,
 
-  // SPI POV interface (from RP2040)
-  input  logic spi_cs_n,
-  input  logic spi_clk,
-  input  logic spi_mosi,
-
-  // Demo mode — nudge position each frame without SPI
-  input  logic inc_px,
-  input  logic inc_py,
+  // Player controls
+  input  logic btn_fwd,
+  input  logic btn_back,
+  input  logic btn_left,
+  input  logic btn_right,
+  input  logic btn_demo,
 
   // VGA outputs
   output logic        hsync_n,
@@ -32,23 +30,21 @@ module top_bare (
     .visible(visible), .hmax(hmax), .vmax(vmax)
   );
 
-  // POV registers via SPI — double buffered, updates at vblank
   logic signed [15:0] playerX, playerY;
   logic signed [15:0] facingX, facingY;
   logic signed [15:0] vplaneX, vplaneY;
 
-  ray_pov u_pov (
-    .clk      (clk),
-    .reset    (reset),
-    .spi_cs_n (spi_cs_n),
-    .spi_clk  (spi_clk),
-    .spi_mosi (spi_mosi),
-    .inc_px   (inc_px),
-    .inc_py   (inc_py),
-    .vblank   (vsync),
-    .pos_x    (playerX), .pos_y(playerY),
-    .dir_x    (facingX), .dir_y(facingY),
-    .plane_x  (vplaneX), .plane_y(vplaneY)
+  pov_ctrl u_pov (
+    .clk(clk), .reset(reset),
+    .vsync(vsync),
+    .btn_fwd  (btn_fwd),
+    .btn_back (btn_back),
+    .btn_left (btn_left),
+    .btn_right(btn_right),
+    .btn_demo (btn_demo),
+    .pos_x(playerX), .pos_y(playerY),
+    .dir_x(facingX), .dir_y(facingY),
+    .plane_x(vplaneX), .plane_y(vplaneY)
   );
 
   logic [3:0] map_col, map_row;

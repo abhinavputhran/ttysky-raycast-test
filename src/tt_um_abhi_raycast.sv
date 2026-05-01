@@ -21,7 +21,7 @@
 // uio[7]   = pos_y map cell bit (debug)
 // uio_oe   = 8'hFF (all outputs)
 
-module tt_um_raycast (
+module tt_um_abhi_raycast (
   input  wire [7:0] ui_in,
   output wire [7:0] uo_out,
   input  wire [7:0] uio_in,

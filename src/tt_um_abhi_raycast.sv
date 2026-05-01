@@ -16,7 +16,7 @@
 //   ui_in[4] = btn_demo   (auto-rotate)
 //   ui_in[7:5] = spare
 
-module tt_um_abhi_raycast (
+module tt_um_raycast (
   input  wire [7:0] ui_in,
   output wire [7:0] uo_out,
   input  wire [7:0] uio_in,

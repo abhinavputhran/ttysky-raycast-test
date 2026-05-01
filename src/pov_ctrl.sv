@@ -25,7 +25,7 @@ module pov_ctrl (
 
   localparam [5:0]  INIT_IDX = 6'd32;
   localparam signed [15:0] INIT_PX = 16'sd8704;
-  localparam signed [15:0] INIT_PY = 16'sd8704;
+  localparam signed [15:0] INIT_PY = 16'sd16896;
 
   logic signed [15:0] lut_dx [0:63];
   logic signed [15:0] lut_dy [0:63];
@@ -123,13 +123,17 @@ module pov_ctrl (
     end else begin
       vsync_prev <= vsync;
       if (vsync_rise) begin
-        if (btn_demo || (btn_right && !btn_left))
+        if (btn_right && !btn_left)
           angle_idx <= angle_idx - 6'd1;
         else if (btn_left && !btn_right)
           angle_idx <= angle_idx + 6'd1;
         if (!btn_demo) begin
           if (btn_fwd)  begin pos_x <= pos_x + move_dx; pos_y <= pos_y + move_dy; end
           if (btn_back) begin pos_x <= pos_x - move_dx; pos_y <= pos_y - move_dy; end
+        end else begin
+          // Demo mode: move forward every frame
+          pos_x <= pos_x + move_dx;
+          pos_y <= pos_y;
         end
       end
     end

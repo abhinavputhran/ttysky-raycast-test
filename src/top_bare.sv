@@ -59,7 +59,7 @@ module top_bare (
   assign dbg_angle = angle_idx;
   assign dbg_pos   = {playerX[13:12], playerY[13:12]};
 
-  logic [3:0] map_col, map_row;
+  logic [4:0] map_col, map_row;
   logic       map_wall;
   map u_map (.cell_x(map_col), .cell_y(map_row), .is_wall(map_wall));
 

@@ -20,7 +20,7 @@ module wall_tracer #(
   input  logic signed [15:0] dir_x,  dir_y,
   input  logic signed [15:0] plane_x, plane_y,
 
-  output logic [3:0]  map_col, map_row,
+  output logic [4:0]  map_col, map_row,
   input  logic        map_wall,
 
   output logic [9:0]  o_wall_height,
@@ -62,8 +62,8 @@ module wall_tracer #(
   wire ryi = (rayDirY > 0);
 
   // Q6.10: integer part = bits [15:10], map needs bits [13:10] (4 bits for 0-15)
-  wire [3:0] playerMapX = pos_x[13:10];
-  wire [3:0] playerMapY = pos_y[13:10];
+  wire [4:0] playerMapX = pos_x[14:10];
+  wire [4:0] playerMapY = pos_y[14:10];
 
   // Fractional part: bits [9:0]
   wire [9:0] fracX = pos_x[9:0];
@@ -123,7 +123,7 @@ module wall_tracer #(
 
   logic [15:0] trackDistX, trackDistY; // unsigned Q6.10
   logic [15:0] visualWallDist;         // unsigned Q6.10
-  logic [3:0]  mapX, mapY;
+  logic [4:0]  mapX, mapY;
   logic        side, hit;
   logic [15:0] size_full; // reciprocal of visualWallDist in Q6.10
 
@@ -209,12 +209,12 @@ module wall_tracer #(
             state <= SizePrep;
           end else begin
             if (needStepX) begin
-              mapX           <= rxi ? mapX + 4'd1 : mapX - 4'd1;
+              mapX           <= rxi ? mapX + 5'd1 : mapX - 5'd1;
               trackDistX     <= trackDistX + stepDistX;
               visualWallDist <= trackDistX;
               side           <= 0;
             end else begin
-              mapY           <= ryi ? mapY + 4'd1 : mapY - 4'd1;
+              mapY           <= ryi ? mapY + 5'd1 : mapY - 5'd1;
               trackDistY     <= trackDistY + stepDistY;
               visualWallDist <= trackDistY;
               side           <= 1;
@@ -278,7 +278,7 @@ endmodule
 //   input  logic signed [15:0] dir_x,  dir_y,
 //   input  logic signed [15:0] plane_x, plane_y,
 // 
-//   output logic [3:0]  map_col, map_row,
+//   output logic [4:0]  map_col, map_row,
 //   input  logic        map_wall,
 // 
 //   output logic [9:0]  o_wall_height,
@@ -320,8 +320,8 @@ endmodule
 //   wire ryi = (rayDirY > 0);
 // 
 //   // Q6.10: integer part = bits [15:10], map needs bits [13:10] (4 bits for 0-15)
-//   wire [3:0] playerMapX = pos_x[13:10];
-//   wire [3:0] playerMapY = pos_y[13:10];
+//   wire [4:0] playerMapX = pos_x[14:10];
+//   wire [4:0] playerMapY = pos_y[14:10];
 // 
 //   // Fractional part: bits [9:0]
 //   wire [9:0] fracX = pos_x[9:0];
@@ -381,7 +381,7 @@ endmodule
 // 
 //   logic [15:0] trackDistX, trackDistY; // unsigned Q6.10
 //   logic [15:0] visualWallDist;         // unsigned Q6.10
-//   logic [3:0]  mapX, mapY;
+//   logic [4:0]  mapX, mapY;
 //   logic        side, hit;
 //   logic [15:0] size_full; // reciprocal of visualWallDist in Q6.10
 // 
@@ -468,12 +468,12 @@ endmodule
 //             state <= SizePrep;
 //           end else begin
 //             if (needStepX) begin
-//               mapX           <= rxi ? mapX + 4'd1 : mapX - 4'd1;
+//               mapX           <= rxi ? mapX + 5'd1 : mapX - 5'd1;
 //               trackDistX     <= trackDistX + stepDistX;
 //               visualWallDist <= trackDistX;
 //               side           <= 0;
 //             end else begin
-//               mapY           <= ryi ? mapY + 4'd1 : mapY - 4'd1;
+//               mapY           <= ryi ? mapY + 5'd1 : mapY - 5'd1;
 //               trackDistY     <= trackDistY + stepDistY;
 //               visualWallDist <= trackDistY;
 //               side           <= 1;
@@ -537,7 +537,7 @@ endmodule
 //   input  logic signed [15:0] dir_x,  dir_y,
 //   input  logic signed [15:0] plane_x, plane_y,
 // 
-//   output logic [3:0]  map_col, map_row,
+//   output logic [4:0]  map_col, map_row,
 //   input  logic        map_wall,
 // 
 //   output logic [9:0]  o_wall_height,
@@ -579,8 +579,8 @@ endmodule
 //   wire ryi = (rayDirY > 0);
 // 
 //   // Q6.10: integer part = bits [15:10], map needs bits [13:10] (4 bits for 0-15)
-//   wire [3:0] playerMapX = pos_x[13:10];
-//   wire [3:0] playerMapY = pos_y[13:10];
+//   wire [4:0] playerMapX = pos_x[14:10];
+//   wire [4:0] playerMapY = pos_y[14:10];
 // 
 //   // Fractional part: bits [9:0]
 //   wire [9:0] fracX = pos_x[9:0];
@@ -640,7 +640,7 @@ endmodule
 // 
 //   logic [15:0] trackDistX, trackDistY; // unsigned Q6.10
 //   logic [15:0] visualWallDist;         // unsigned Q6.10
-//   logic [3:0]  mapX, mapY;
+//   logic [4:0]  mapX, mapY;
 //   logic        side, hit;
 //   logic [15:0] size_full; // reciprocal of visualWallDist in Q6.10
 // 
@@ -727,12 +727,12 @@ endmodule
 //             state <= SizePrep;
 //           end else begin
 //             if (needStepX) begin
-//               mapX           <= rxi ? mapX + 4'd1 : mapX - 4'd1;
+//               mapX           <= rxi ? mapX + 5'd1 : mapX - 5'd1;
 //               trackDistX     <= trackDistX + stepDistX;
 //               visualWallDist <= trackDistX;
 //               side           <= 0;
 //             end else begin
-//               mapY           <= ryi ? mapY + 4'd1 : mapY - 4'd1;
+//               mapY           <= ryi ? mapY + 5'd1 : mapY - 5'd1;
 //               trackDistY     <= trackDistY + stepDistY;
 //               visualWallDist <= trackDistY;
 //               side           <= 1;

@@ -2,116 +2,116 @@
 // pov_ctrl.sv — On-chip POV controller using 64-entry direction LUT
 // Q6.10 fixed point (1.0 = 1024)
 //
-// 64 precomputed directions (5.625° per step).
-// Turning increments/decrements a 6-bit angle index — no trig.
-// Movement adds dir * 0.05 using shift+add — no multiplier.
-//
-// Buttons sampled at vsync rising edge (once per frame at 60Hz).
+// 64 precomputed directions (5.625 degrees per step).
+// Turning increments/decrements a 6-bit angle index.
+// Movement: dir * 77 / 1024 using shift+add (no multiplier).
+// Speed: change shift decomposition to adjust.
+//   51 = slow, 77 = medium, 102 = fast
 
 module pov_ctrl (
   input  logic clk,
   input  logic reset,
   input  logic vsync,
-
   input  logic btn_fwd,
   input  logic btn_back,
   input  logic btn_left,
   input  logic btn_right,
   input  logic btn_demo,
-
   output logic signed [15:0] pos_x, pos_y,
   output logic signed [15:0] dir_x,  dir_y,
   output logic signed [15:0] plane_x, plane_y
 );
 
-  localparam [5:0]  INIT_IDX = 6'd32;       // index 32 = 180° = facing west
-  localparam signed [15:0] INIT_PX = 16'sd8704;  // 8.5 * 1024
+  localparam [5:0]  INIT_IDX = 6'd32;
+  localparam signed [15:0] INIT_PX = 16'sd8704;
   localparam signed [15:0] INIT_PY = 16'sd8704;
 
-  // LUT: [angle_idx][component] — dx, dy, px, py
-  logic signed [15:0] dir_lut [0:63] [0:3];
+  logic signed [15:0] lut_dx [0:63];
+  logic signed [15:0] lut_dy [0:63];
+  logic signed [15:0] lut_vx [0:63];
+  logic signed [15:0] lut_vy [0:63];
 
+  integer i;
   initial begin
-    dir_lut[ 0] = {16'sd1024, 16'sd0, 16'sd0, 16'sd676};
-    dir_lut[ 1] = {16'sd1019, 16'sd100, -16'sd66, 16'sd673};
-    dir_lut[ 2] = {16'sd1004, 16'sd200, -16'sd132, 16'sd663};
-    dir_lut[ 3] = {16'sd980, 16'sd297, -16'sd196, 16'sd647};
-    dir_lut[ 4] = {16'sd946, 16'sd392, -16'sd259, 16'sd624};
-    dir_lut[ 5] = {16'sd903, 16'sd483, -16'sd319, 16'sd596};
-    dir_lut[ 6] = {16'sd851, 16'sd569, -16'sd375, 16'sd562};
-    dir_lut[ 7] = {16'sd792, 16'sd650, -16'sd429, 16'sd522};
-    dir_lut[ 8] = {16'sd724, 16'sd724, -16'sd478, 16'sd478};
-    dir_lut[ 9] = {16'sd650, 16'sd792, -16'sd522, 16'sd429};
-    dir_lut[10] = {16'sd569, 16'sd851, -16'sd562, 16'sd375};
-    dir_lut[11] = {16'sd483, 16'sd903, -16'sd596, 16'sd319};
-    dir_lut[12] = {16'sd392, 16'sd946, -16'sd624, 16'sd259};
-    dir_lut[13] = {16'sd297, 16'sd980, -16'sd647, 16'sd196};
-    dir_lut[14] = {16'sd200, 16'sd1004, -16'sd663, 16'sd132};
-    dir_lut[15] = {16'sd100, 16'sd1019, -16'sd673, 16'sd66};
-    dir_lut[16] = {16'sd0, 16'sd1024, -16'sd676, 16'sd0};
-    dir_lut[17] = {-16'sd100, 16'sd1019, -16'sd673, -16'sd66};
-    dir_lut[18] = {-16'sd200, 16'sd1004, -16'sd663, -16'sd132};
-    dir_lut[19] = {-16'sd297, 16'sd980, -16'sd647, -16'sd196};
-    dir_lut[20] = {-16'sd392, 16'sd946, -16'sd624, -16'sd259};
-    dir_lut[21] = {-16'sd483, 16'sd903, -16'sd596, -16'sd319};
-    dir_lut[22] = {-16'sd569, 16'sd851, -16'sd562, -16'sd375};
-    dir_lut[23] = {-16'sd650, 16'sd792, -16'sd522, -16'sd429};
-    dir_lut[24] = {-16'sd724, 16'sd724, -16'sd478, -16'sd478};
-    dir_lut[25] = {-16'sd792, 16'sd650, -16'sd429, -16'sd522};
-    dir_lut[26] = {-16'sd851, 16'sd569, -16'sd375, -16'sd562};
-    dir_lut[27] = {-16'sd903, 16'sd483, -16'sd319, -16'sd596};
-    dir_lut[28] = {-16'sd946, 16'sd392, -16'sd259, -16'sd624};
-    dir_lut[29] = {-16'sd980, 16'sd297, -16'sd196, -16'sd647};
-    dir_lut[30] = {-16'sd1004, 16'sd200, -16'sd132, -16'sd663};
-    dir_lut[31] = {-16'sd1019, 16'sd100, -16'sd66, -16'sd673};
-    dir_lut[32] = {-16'sd1024, 16'sd0, 16'sd0, -16'sd676};
-    dir_lut[33] = {-16'sd1019, -16'sd100, 16'sd66, -16'sd673};
-    dir_lut[34] = {-16'sd1004, -16'sd200, 16'sd132, -16'sd663};
-    dir_lut[35] = {-16'sd980, -16'sd297, 16'sd196, -16'sd647};
-    dir_lut[36] = {-16'sd946, -16'sd392, 16'sd259, -16'sd624};
-    dir_lut[37] = {-16'sd903, -16'sd483, 16'sd319, -16'sd596};
-    dir_lut[38] = {-16'sd851, -16'sd569, 16'sd375, -16'sd562};
-    dir_lut[39] = {-16'sd792, -16'sd650, 16'sd429, -16'sd522};
-    dir_lut[40] = {-16'sd724, -16'sd724, 16'sd478, -16'sd478};
-    dir_lut[41] = {-16'sd650, -16'sd792, 16'sd522, -16'sd429};
-    dir_lut[42] = {-16'sd569, -16'sd851, 16'sd562, -16'sd375};
-    dir_lut[43] = {-16'sd483, -16'sd903, 16'sd596, -16'sd319};
-    dir_lut[44] = {-16'sd392, -16'sd946, 16'sd624, -16'sd259};
-    dir_lut[45] = {-16'sd297, -16'sd980, 16'sd647, -16'sd196};
-    dir_lut[46] = {-16'sd200, -16'sd1004, 16'sd663, -16'sd132};
-    dir_lut[47] = {-16'sd100, -16'sd1019, 16'sd673, -16'sd66};
-    dir_lut[48] = {16'sd0, -16'sd1024, 16'sd676, 16'sd0};
-    dir_lut[49] = {16'sd100, -16'sd1019, 16'sd673, 16'sd66};
-    dir_lut[50] = {16'sd200, -16'sd1004, 16'sd663, 16'sd132};
-    dir_lut[51] = {16'sd297, -16'sd980, 16'sd647, 16'sd196};
-    dir_lut[52] = {16'sd392, -16'sd946, 16'sd624, 16'sd259};
-    dir_lut[53] = {16'sd483, -16'sd903, 16'sd596, 16'sd319};
-    dir_lut[54] = {16'sd569, -16'sd851, 16'sd562, 16'sd375};
-    dir_lut[55] = {16'sd650, -16'sd792, 16'sd522, 16'sd429};
-    dir_lut[56] = {16'sd724, -16'sd724, 16'sd478, 16'sd478};
-    dir_lut[57] = {16'sd792, -16'sd650, 16'sd429, 16'sd522};
-    dir_lut[58] = {16'sd851, -16'sd569, 16'sd375, 16'sd562};
-    dir_lut[59] = {16'sd903, -16'sd483, 16'sd319, 16'sd596};
-    dir_lut[60] = {16'sd946, -16'sd392, 16'sd259, 16'sd624};
-    dir_lut[61] = {16'sd980, -16'sd297, 16'sd196, 16'sd647};
-    dir_lut[62] = {16'sd1004, -16'sd200, 16'sd132, 16'sd663};
-    dir_lut[63] = {16'sd1019, -16'sd100, 16'sd66, 16'sd673};
+    lut_dx[0] = 16'sd1024; lut_dy[0] = 16'sd0; lut_vx[0] = 16'sd0; lut_vy[0] = 16'sd676;
+    lut_dx[1] = 16'sd1019; lut_dy[1] = 16'sd100; lut_vx[1] = -16'sd66; lut_vy[1] = 16'sd673;
+    lut_dx[2] = 16'sd1004; lut_dy[2] = 16'sd200; lut_vx[2] = -16'sd132; lut_vy[2] = 16'sd663;
+    lut_dx[3] = 16'sd980; lut_dy[3] = 16'sd297; lut_vx[3] = -16'sd196; lut_vy[3] = 16'sd647;
+    lut_dx[4] = 16'sd946; lut_dy[4] = 16'sd392; lut_vx[4] = -16'sd259; lut_vy[4] = 16'sd624;
+    lut_dx[5] = 16'sd903; lut_dy[5] = 16'sd483; lut_vx[5] = -16'sd319; lut_vy[5] = 16'sd596;
+    lut_dx[6] = 16'sd851; lut_dy[6] = 16'sd569; lut_vx[6] = -16'sd375; lut_vy[6] = 16'sd562;
+    lut_dx[7] = 16'sd792; lut_dy[7] = 16'sd650; lut_vx[7] = -16'sd429; lut_vy[7] = 16'sd522;
+    lut_dx[8] = 16'sd724; lut_dy[8] = 16'sd724; lut_vx[8] = -16'sd478; lut_vy[8] = 16'sd478;
+    lut_dx[9] = 16'sd650; lut_dy[9] = 16'sd792; lut_vx[9] = -16'sd522; lut_vy[9] = 16'sd429;
+    lut_dx[10] = 16'sd569; lut_dy[10] = 16'sd851; lut_vx[10] = -16'sd562; lut_vy[10] = 16'sd375;
+    lut_dx[11] = 16'sd483; lut_dy[11] = 16'sd903; lut_vx[11] = -16'sd596; lut_vy[11] = 16'sd319;
+    lut_dx[12] = 16'sd392; lut_dy[12] = 16'sd946; lut_vx[12] = -16'sd624; lut_vy[12] = 16'sd259;
+    lut_dx[13] = 16'sd297; lut_dy[13] = 16'sd980; lut_vx[13] = -16'sd647; lut_vy[13] = 16'sd196;
+    lut_dx[14] = 16'sd200; lut_dy[14] = 16'sd1004; lut_vx[14] = -16'sd663; lut_vy[14] = 16'sd132;
+    lut_dx[15] = 16'sd100; lut_dy[15] = 16'sd1019; lut_vx[15] = -16'sd673; lut_vy[15] = 16'sd66;
+    lut_dx[16] = 16'sd0; lut_dy[16] = 16'sd1024; lut_vx[16] = -16'sd676; lut_vy[16] = 16'sd0;
+    lut_dx[17] = -16'sd100; lut_dy[17] = 16'sd1019; lut_vx[17] = -16'sd673; lut_vy[17] = -16'sd66;
+    lut_dx[18] = -16'sd200; lut_dy[18] = 16'sd1004; lut_vx[18] = -16'sd663; lut_vy[18] = -16'sd132;
+    lut_dx[19] = -16'sd297; lut_dy[19] = 16'sd980; lut_vx[19] = -16'sd647; lut_vy[19] = -16'sd196;
+    lut_dx[20] = -16'sd392; lut_dy[20] = 16'sd946; lut_vx[20] = -16'sd624; lut_vy[20] = -16'sd259;
+    lut_dx[21] = -16'sd483; lut_dy[21] = 16'sd903; lut_vx[21] = -16'sd596; lut_vy[21] = -16'sd319;
+    lut_dx[22] = -16'sd569; lut_dy[22] = 16'sd851; lut_vx[22] = -16'sd562; lut_vy[22] = -16'sd375;
+    lut_dx[23] = -16'sd650; lut_dy[23] = 16'sd792; lut_vx[23] = -16'sd522; lut_vy[23] = -16'sd429;
+    lut_dx[24] = -16'sd724; lut_dy[24] = 16'sd724; lut_vx[24] = -16'sd478; lut_vy[24] = -16'sd478;
+    lut_dx[25] = -16'sd792; lut_dy[25] = 16'sd650; lut_vx[25] = -16'sd429; lut_vy[25] = -16'sd522;
+    lut_dx[26] = -16'sd851; lut_dy[26] = 16'sd569; lut_vx[26] = -16'sd375; lut_vy[26] = -16'sd562;
+    lut_dx[27] = -16'sd903; lut_dy[27] = 16'sd483; lut_vx[27] = -16'sd319; lut_vy[27] = -16'sd596;
+    lut_dx[28] = -16'sd946; lut_dy[28] = 16'sd392; lut_vx[28] = -16'sd259; lut_vy[28] = -16'sd624;
+    lut_dx[29] = -16'sd980; lut_dy[29] = 16'sd297; lut_vx[29] = -16'sd196; lut_vy[29] = -16'sd647;
+    lut_dx[30] = -16'sd1004; lut_dy[30] = 16'sd200; lut_vx[30] = -16'sd132; lut_vy[30] = -16'sd663;
+    lut_dx[31] = -16'sd1019; lut_dy[31] = 16'sd100; lut_vx[31] = -16'sd66; lut_vy[31] = -16'sd673;
+    lut_dx[32] = -16'sd1024; lut_dy[32] = 16'sd0; lut_vx[32] = 16'sd0; lut_vy[32] = -16'sd676;
+    lut_dx[33] = -16'sd1019; lut_dy[33] = -16'sd100; lut_vx[33] = 16'sd66; lut_vy[33] = -16'sd673;
+    lut_dx[34] = -16'sd1004; lut_dy[34] = -16'sd200; lut_vx[34] = 16'sd132; lut_vy[34] = -16'sd663;
+    lut_dx[35] = -16'sd980; lut_dy[35] = -16'sd297; lut_vx[35] = 16'sd196; lut_vy[35] = -16'sd647;
+    lut_dx[36] = -16'sd946; lut_dy[36] = -16'sd392; lut_vx[36] = 16'sd259; lut_vy[36] = -16'sd624;
+    lut_dx[37] = -16'sd903; lut_dy[37] = -16'sd483; lut_vx[37] = 16'sd319; lut_vy[37] = -16'sd596;
+    lut_dx[38] = -16'sd851; lut_dy[38] = -16'sd569; lut_vx[38] = 16'sd375; lut_vy[38] = -16'sd562;
+    lut_dx[39] = -16'sd792; lut_dy[39] = -16'sd650; lut_vx[39] = 16'sd429; lut_vy[39] = -16'sd522;
+    lut_dx[40] = -16'sd724; lut_dy[40] = -16'sd724; lut_vx[40] = 16'sd478; lut_vy[40] = -16'sd478;
+    lut_dx[41] = -16'sd650; lut_dy[41] = -16'sd792; lut_vx[41] = 16'sd522; lut_vy[41] = -16'sd429;
+    lut_dx[42] = -16'sd569; lut_dy[42] = -16'sd851; lut_vx[42] = 16'sd562; lut_vy[42] = -16'sd375;
+    lut_dx[43] = -16'sd483; lut_dy[43] = -16'sd903; lut_vx[43] = 16'sd596; lut_vy[43] = -16'sd319;
+    lut_dx[44] = -16'sd392; lut_dy[44] = -16'sd946; lut_vx[44] = 16'sd624; lut_vy[44] = -16'sd259;
+    lut_dx[45] = -16'sd297; lut_dy[45] = -16'sd980; lut_vx[45] = 16'sd647; lut_vy[45] = -16'sd196;
+    lut_dx[46] = -16'sd200; lut_dy[46] = -16'sd1004; lut_vx[46] = 16'sd663; lut_vy[46] = -16'sd132;
+    lut_dx[47] = -16'sd100; lut_dy[47] = -16'sd1019; lut_vx[47] = 16'sd673; lut_vy[47] = -16'sd66;
+    lut_dx[48] = 16'sd0; lut_dy[48] = -16'sd1024; lut_vx[48] = 16'sd676; lut_vy[48] = 16'sd0;
+    lut_dx[49] = 16'sd100; lut_dy[49] = -16'sd1019; lut_vx[49] = 16'sd673; lut_vy[49] = 16'sd66;
+    lut_dx[50] = 16'sd200; lut_dy[50] = -16'sd1004; lut_vx[50] = 16'sd663; lut_vy[50] = 16'sd132;
+    lut_dx[51] = 16'sd297; lut_dy[51] = -16'sd980; lut_vx[51] = 16'sd647; lut_vy[51] = 16'sd196;
+    lut_dx[52] = 16'sd392; lut_dy[52] = -16'sd946; lut_vx[52] = 16'sd624; lut_vy[52] = 16'sd259;
+    lut_dx[53] = 16'sd483; lut_dy[53] = -16'sd903; lut_vx[53] = 16'sd596; lut_vy[53] = 16'sd319;
+    lut_dx[54] = 16'sd569; lut_dy[54] = -16'sd851; lut_vx[54] = 16'sd562; lut_vy[54] = 16'sd375;
+    lut_dx[55] = 16'sd650; lut_dy[55] = -16'sd792; lut_vx[55] = 16'sd522; lut_vy[55] = 16'sd429;
+    lut_dx[56] = 16'sd724; lut_dy[56] = -16'sd724; lut_vx[56] = 16'sd478; lut_vy[56] = 16'sd478;
+    lut_dx[57] = 16'sd792; lut_dy[57] = -16'sd650; lut_vx[57] = 16'sd429; lut_vy[57] = 16'sd522;
+    lut_dx[58] = 16'sd851; lut_dy[58] = -16'sd569; lut_vx[58] = 16'sd375; lut_vy[58] = 16'sd562;
+    lut_dx[59] = 16'sd903; lut_dy[59] = -16'sd483; lut_vx[59] = 16'sd319; lut_vy[59] = 16'sd596;
+    lut_dx[60] = 16'sd946; lut_dy[60] = -16'sd392; lut_vx[60] = 16'sd259; lut_vy[60] = 16'sd624;
+    lut_dx[61] = 16'sd980; lut_dy[61] = -16'sd297; lut_vx[61] = 16'sd196; lut_vy[61] = 16'sd647;
+    lut_dx[62] = 16'sd1004; lut_dy[62] = -16'sd200; lut_vx[62] = 16'sd132; lut_vy[62] = 16'sd663;
+    lut_dx[63] = 16'sd1019; lut_dy[63] = -16'sd100; lut_vx[63] = 16'sd66; lut_vy[63] = 16'sd673;
   end
 
   logic [5:0]  angle_idx;
   logic        vsync_prev;
   wire         vsync_rise = vsync && !vsync_prev;
 
-  // Current direction from LUT (combinational)
-  wire signed [15:0] cur_dx = dir_lut[angle_idx][0];
-  wire signed [15:0] cur_dy = dir_lut[angle_idx][1];
+  wire signed [15:0] cur_dx = lut_dx[angle_idx];
+  wire signed [15:0] cur_dy = lut_dy[angle_idx];
 
-  // Movement delta: dir * 51 / 1024 using shift+add
-  // 51 = 32+16+2+1 = (x<<<5)+(x<<<4)+(x<<<1)+x
+  // Movement: dir * 77 / 1024
+  // 77 = 64+8+4+1 = (x<<<6)+(x<<<3)+(x<<<2)+x
   wire signed [25:0] dx26 = {{10{cur_dx[15]}}, cur_dx};
   wire signed [25:0] dy26 = {{10{cur_dy[15]}}, cur_dy};
-  wire signed [15:0] move_dx = 16'(signed'(((dx26<<<5)+(dx26<<<4)+(dx26<<<1)+dx26) >>> 10));
-  wire signed [15:0] move_dy = 16'(signed'(((dy26<<<5)+(dy26<<<4)+(dy26<<<1)+dy26) >>> 10));
+  wire signed [15:0] move_dx = 16'(signed'((dx26<<<6) >>> 10));
+  wire signed [15:0] move_dy = 16'(signed'((dy26<<<6) >>> 10));
 
   always_ff @(posedge clk) begin
     if (reset) begin
@@ -123,10 +123,9 @@ module pov_ctrl (
       vsync_prev <= vsync;
       if (vsync_rise) begin
         if (btn_demo || (btn_right && !btn_left))
-          angle_idx <= angle_idx + 6'd1;  // CW
+          angle_idx <= angle_idx - 6'd1;
         else if (btn_left && !btn_right)
-          angle_idx <= angle_idx - 6'd1;  // CCW
-
+          angle_idx <= angle_idx + 6'd1;
         if (!btn_demo) begin
           if (btn_fwd)  begin pos_x <= pos_x + move_dx; pos_y <= pos_y + move_dy; end
           if (btn_back) begin pos_x <= pos_x - move_dx; pos_y <= pos_y - move_dy; end
@@ -135,9 +134,9 @@ module pov_ctrl (
     end
   end
 
-  assign dir_x   = dir_lut[angle_idx][0];
-  assign dir_y   = dir_lut[angle_idx][1];
-  assign plane_x = dir_lut[angle_idx][2];
-  assign plane_y = dir_lut[angle_idx][3];
+  assign dir_x   = lut_dx[angle_idx];
+  assign dir_y   = lut_dy[angle_idx];
+  assign plane_x = lut_vx[angle_idx];
+  assign plane_y = lut_vy[angle_idx];
 
 endmodule

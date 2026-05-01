@@ -1,29 +1,28 @@
 `default_nettype none
-// pov_ctrl.sv — On-chip POV controller using 64-entry direction LUT
+// On-chip POV controller using 64-entry direction LUT
 // Q6.10 fixed point (1.0 = 1024)
 //
 // 64 precomputed directions (5.625 degrees per step).
 // Turning increments/decrements a 6-bit angle index.
 // Movement: dir * 77 / 1024 using shift+add (no multiplier).
 // Speed: change shift decomposition to adjust.
-//   51 = slow, 77 = medium, 102 = fast
+// 51 = slow, 77 = medium, 102 = fast
 
-module pov_ctrl (
-  input  logic clk,
-  input  logic reset,
-  input  logic vsync,
-  input  logic btn_fwd,
-  input  logic btn_back,
-  input  logic btn_left,
-  input  logic btn_right,
-  input  logic btn_demo,
-  output logic signed [15:0] pos_x, pos_y,
-  output logic signed [15:0] dir_x,  dir_y,
-  output logic signed [15:0] plane_x, plane_y,
-  output logic [5:0]         angle_idx  // current direction index for debug
-);
+module pov_ctrl (input logic clk,
+                 input logic reset,
+                 input logic vsync,
+                 input logic btn_fwd,
+                 input logic btn_back,
+                 input logic btn_left,
+                 input logic btn_right,
+                 input logic btn_demo,
+                 output logic signed [15:0] pos_x, pos_y,
+                 output logic signed [15:0] dir_x,  dir_y,
+                 output logic signed [15:0] plane_x, plane_y,
+                 output logic [5:0] angle_idx  // current direction index for debug
+                 );
 
-  localparam [5:0]  INIT_IDX = 6'd32;
+  localparam [5:0] INIT_IDX = 6'd32;
   localparam signed [15:0] INIT_PX = 16'sd8704;
   localparam signed [15:0] INIT_PY = 16'sd16896;
 
@@ -101,8 +100,8 @@ module pov_ctrl (
   end
 
   // angle_idx is now an output port
-  logic        vsync_prev;
-  wire         vsync_rise = vsync && !vsync_prev;
+  logic vsync_prev;
+  wire vsync_rise = vsync && !vsync_prev;
 
   wire signed [15:0] cur_dx = lut_dx[angle_idx];
   wire signed [15:0] cur_dy = lut_dy[angle_idx];
@@ -116,9 +115,9 @@ module pov_ctrl (
 
   always_ff @(posedge clk) begin
     if (reset) begin
-      angle_idx  <= INIT_IDX;
-      pos_x      <= INIT_PX;
-      pos_y      <= INIT_PY;
+      angle_idx <= INIT_IDX;
+      pos_x <= INIT_PX;
+      pos_y <= INIT_PY;
       vsync_prev <= 0;
     end else begin
       vsync_prev <= vsync;
@@ -131,7 +130,6 @@ module pov_ctrl (
           if (btn_fwd)  begin pos_x <= pos_x + move_dx; pos_y <= pos_y + move_dy; end
           if (btn_back) begin pos_x <= pos_x - move_dx; pos_y <= pos_y - move_dy; end
         end else begin
-          // Demo mode: move forward every frame
           pos_x <= pos_x + move_dx;
           pos_y <= pos_y;
         end
@@ -139,8 +137,8 @@ module pov_ctrl (
     end
   end
 
-  assign dir_x   = lut_dx[angle_idx];
-  assign dir_y   = lut_dy[angle_idx];
+  assign dir_x = lut_dx[angle_idx];
+  assign dir_y = lut_dy[angle_idx];
   assign plane_x = lut_vx[angle_idx];
   assign plane_y = lut_vy[angle_idx];
 
